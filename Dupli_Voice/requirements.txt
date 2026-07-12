@@ -1,0 +1,34 @@
+# VoiceForge v8 (MPS-patched) - requirements
+# Install with: pip install -r requirements.txt
+#
+# NOTE on torch/torchaudio: install these FIRST and separately, matching
+# your hardware, before installing the rest. The versions below are
+# unpinned on purpose because the correct build differs by platform:
+#   - CUDA (e.g. your L40S box):
+#       pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+#   - Apple Silicon (MPS):
+#       pip install torch torchaudio
+#     (the default PyPI wheel includes MPS support on macOS - no special
+#     index needed, just make sure you're on a reasonably recent version)
+# Installing torch via this file's plain entry can silently grab a CPU-only
+# wheel on some platforms, so it's called out separately rather than left
+# to pip's resolver.
+
+torch>=2.2
+torchaudio>=2.2
+
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+python-multipart>=0.0.9   # required by FastAPI for File(...)/UploadFile form parsing
+
+chatterbox-tts>=0.1.1     # provides chatterbox.tts.ChatterboxTTS and
+                            # chatterbox.mtl_tts.ChatterboxMultilingualTTS
+                            # (multilingual import is optional/try-except'd
+                            # in the app if this doesn't ship it in your version)
+
+# --- system dependency, not installable via pip ---
+# ffmpeg + ffprobe must be on PATH (used for reference-audio preprocessing:
+# resampling, silence detection, loudness normalization).
+#   macOS:   brew install ffmpeg
+#   Ubuntu:  sudo apt install ffmpeg

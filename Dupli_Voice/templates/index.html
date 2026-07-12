@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VoiceForge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0c10; --panel:#12151b; --panel-line:#1f242e;
+    --signal:#4ce0b3; --signal-dim:#2a5c4d; --amber:#f2a65a;
+    --violet:#8b7cf6; --text:#e7ebf0; --text-dim:#6b7280; --danger:#ef5b5b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(circle at 15% 0%, rgba(76,224,179,0.06), transparent 45%), var(--bg);
+    color:var(--text); font-family:'Space Grotesk', sans-serif;
+    min-height:100vh; padding:32px 20px 60px;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .wrap{max-width:860px;margin:0 auto;}
+
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--signal);box-shadow:0 0 8px var(--signal);animation:pulse 2.2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .brand h1{font-size:16px;font-weight:600;letter-spacing:.02em;margin:0;}
+  .brand span{color:var(--text-dim);font-size:12px;}
+  .status{font-size:11px;color:var(--text-dim);}
+  .status.ready{color:var(--signal);}
+  .status.error{color:var(--danger);}
+
+  .panel{background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:22px;margin-bottom:18px;}
+  .panel h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-dim);margin:0 0 14px;font-weight:500;}
+
+  input[type=file]{
+    width:100%;background:#0d1015;border:1px solid var(--panel-line);border-radius:8px;
+    color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:10px;
+  }
+  select{
+    background:#0d1015;border:1px solid var(--panel-line);border-radius:8px;
+    color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;padding:10px 12px;
+  }
+  textarea{
+    width:100%;min-height:110px;resize:vertical;background:#0d1015;border:1px solid var(--panel-line);
+    border-radius:8px;color:var(--text);font-family:'IBM Plex Mono', monospace;font-size:13.5px;line-height:1.6;padding:14px;outline:none;
+  }
+  textarea:focus{border-color:var(--signal-dim);}
+  .charcount{font-size:11px;color:var(--text-dim);margin-top:6px;text-align:right;}
+  .charcount.ok{color:var(--signal);}
+
+  .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center;}
+  button{
+    font-family:'Space Grotesk', sans-serif;font-size:13px;font-weight:500;border:1px solid var(--panel-line);
+    background:#171b22;color:var(--text);padding:11px 18px;border-radius:7px;cursor:pointer;transition:border-color .15s, transform .1s;
+  }
+  button:hover{border-color:var(--signal-dim);}
+  button:active{transform:scale(0.98);}
+  button.primary{background:var(--signal);color:#06120e;border-color:var(--signal);font-weight:700;}
+  button.primary:hover{filter:brightness(1.08);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  button.ghost{background:transparent;}
+
+  .note{font-size:11.5px;color:var(--text-dim);line-height:1.5;margin-top:8px;}
+  .note.warn{color:var(--amber);}
+
+  .chunks{display:flex;gap:3px;align-items:flex-end;height:110px;background:#0d1015;border:1px solid var(--panel-line);border-radius:8px;padding:12px;}
+  .chunks .empty{margin:auto;color:var(--text-dim);font-size:12px;}
+  .cbar{flex:1;min-width:6px;background:linear-gradient(180deg,var(--signal),var(--signal-dim));border-radius:2px 2px 0 0;position:relative;transition:height .4s ease;}
+  .cbar.first{background:linear-gradient(180deg,var(--amber),#6b4a24);}
+
+  .totals{display:flex;gap:22px;margin-top:16px;flex-wrap:wrap;}
+  .metric{flex:1;min-width:110px;}
+  .metric .num{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:600;}
+  .metric .num.big{color:var(--signal);font-size:34px;}
+  .metric .lbl{font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--panel-line);}
+  td{padding:9px 8px;border-bottom:1px solid #171b22;font-family:'IBM Plex Mono',monospace;}
+  tr:last-child td{border-bottom:none;}
+  .best{color:var(--signal);}
+  .empty-row td{color:var(--text-dim);text-align:center;padding:20px;font-family:'Space Grotesk',sans-serif;}
+
+  footer{margin-top:26px;font-size:11px;color:var(--text-dim);text-align:center;}
+  footer code{color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <div><h1>VoiceForge <span>/ v7</span></h1></div>
+    </div>
+    <div class="status mono" id="statusText">connecting…</div>
+  </header>
+
+  <div class="panel">
+    <h2>1 · Clone a voice</h2>
+    <input type="file" id="audioFile" accept=".mp3,.wav,.flac,.ogg,.m4a,.webm,.aac" />
+    <div class="row">
+      <input type="file" id="transcriptFile" accept=".txt" style="flex:1" />
+      <button id="cloneBtn" class="primary">Clone voice</button>
+    </div>
+    <div class="note" id="cloneMsg">No voice cloned yet.</div>
+  </div>
+
+  <div class="panel">
+    <h2>2 · Text &amp; language</h2>
+    <div class="row" style="margin-top:0">
+      <select id="langSelect"><option value="en">English</option></select>
+      <span class="note" id="langNote" style="margin:0;"></span>
+    </div>
+    <textarea id="textInput" placeholder="Type text to synthesize, or generate a random 250–300 char benchmark string…" style="margin-top:14px"></textarea>
+    <div class="charcount mono" id="charCount">0 chars</div>
+    <div class="row">
+      <button id="randomBtn" class="ghost">↻ Random benchmark text</button>
+      <button id="generateBtn" class="primary">▶ Generate &amp; Measure (streamed)</button>
+      <button id="downloadAudioBtn" class="ghost" disabled>⬇ Download generated audio</button>
+      <button id="downloadBtn" class="ghost">⬇ Download voice package</button>
+      <button id="clearBtn" class="ghost">Clear log</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Per-chunk generation time — last run</h2>
+    <div class="chunks" id="chunkBars"><div class="empty">run a generation to see the trace</div></div>
+    <div class="totals">
+      <div class="metric"><div class="num big mono" id="firstAudioMs">–</div><div class="lbl">first audio latency (ms)</div></div>
+      <div class="metric"><div class="num mono" id="totalMs">–</div><div class="lbl">total wall time (ms)</div></div>
+      <div class="metric"><div class="num mono" id="charsUsed">–</div><div class="lbl">chars synthesized</div></div>
+      <div class="metric"><div class="num mono" id="chunkCount">–</div><div class="lbl">chunks</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Run log</h2>
+    <table>
+      <thead><tr><th>#</th><th>chars</th><th>chunks</th><th>first-audio ms</th><th>total ms</th></tr></thead>
+      <tbody id="logBody"><tr class="empty-row"><td colspan="5">no runs yet</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer>model + voice conditioning held resident on the GPU · audio streamed chunk-by-chunk, no disk round-trip on playback</footer>
+</div>
+
+<script>
+const audioFile      = document.getElementById('audioFile');
+const transcriptFile = document.getElementById('transcriptFile');
+const cloneBtn       = document.getElementById('cloneBtn');
+const cloneMsg       = document.getElementById('cloneMsg');
+const langSelect     = document.getElementById('langSelect');
+const langNote       = document.getElementById('langNote');
+const textInput      = document.getElementById('textInput');
+const charCount      = document.getElementById('charCount');
+const randomBtn      = document.getElementById('randomBtn');
+const generateBtn    = document.getElementById('generateBtn');
+const downloadBtn    = document.getElementById('downloadBtn');
+const downloadAudioBtn = document.getElementById('downloadAudioBtn');
+const clearBtn       = document.getElementById('clearBtn');
+const statusText     = document.getElementById('statusText');
+const chunkBars      = document.getElementById('chunkBars');
+const logBody        = document.getElementById('logBody');
+
+let runs = [];
+let languages = {};
+
+function updateCharCount(){
+  const n = textInput.value.length;
+  charCount.textContent = n + ' chars';
+  charCount.classList.toggle('ok', n >= 250 && n <= 300);
+}
+textInput.addEventListener('input', updateCharCount);
+
+async function loadLanguages(){
+  try{
+    const r = await fetch('/api/languages');
+    languages = await r.json();
+    langSelect.innerHTML = Object.entries(languages)
+      .map(([code, info]) => `<option value="${code}">${info.name}${info.experimental ? ' (experimental)' : ''}</option>`)
+      .join('');
+    updateLangNote();
+  }catch(e){ /* leave default English option */ }
+}
+langSelect.addEventListener('change', updateLangNote);
+function updateLangNote(){
+  const info = languages[langSelect.value];
+  langNote.textContent = info && info.note ? info.note : '';
+}
+
+async function pollStatus(){
+  try{
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    cloneMsg.textContent = d.message || '';
+    cloneMsg.classList.toggle('warn', d.state === 'error');
+    if(d.state === 'ready'){
+      statusText.textContent = 'voice cloned · ready';
+      statusText.className = 'status mono ready';
+    }else if(d.state === 'loading'){
+      statusText.textContent = 'cloning…';
+      statusText.className = 'status mono';
+      setTimeout(pollStatus, 1200);
+    }else if(d.state === 'error'){
+      statusText.textContent = 'clone failed';
+      statusText.className = 'status mono error';
+    }
+  }catch(e){
+    statusText.textContent = 'server unreachable';
+  }
+}
+
+cloneBtn.addEventListener('click', async () => {
+  if(!audioFile.files[0]){ cloneMsg.textContent = 'Choose an audio file first.'; return; }
+  const fd = new FormData();
+  fd.append('audio', audioFile.files[0]);
+  if(transcriptFile.files[0]) fd.append('transcript', transcriptFile.files[0]);
+  cloneBtn.disabled = true;
+  cloneMsg.textContent = 'Uploading…';
+  try{
+    const r = await fetch('/api/clone', { method: 'POST', body: fd });
+    const d = await r.json();
+    cloneMsg.textContent = d.message || d.error || '';
+    pollStatus();
+  }catch(e){
+    cloneMsg.textContent = 'Upload failed.';
+  }finally{
+    cloneBtn.disabled = false;
+  }
+});
+
+async function fetchRandomText(){
+  try{
+    const r = await fetch('/api/random-text');
+    const d = await r.json();
+    textInput.value = d.text;
+    updateCharCount();
+  }catch(e){ /* ignore */ }
+}
+randomBtn.addEventListener('click', fetchRandomText);
+
+clearBtn.addEventListener('click', () => { runs = []; renderLog(); });
+
+downloadBtn.addEventListener('click', () => {
+  window.location.href = '/api/download-voice';
+});
+
+// ── Download the audio actually generated by the last streamed run ──────
+// We already decode every chunk to an AudioBuffer to play it; keep those
+// buffers around, then merge + encode to a WAV blob client-side on demand.
+// No extra server round-trip, and it's byte-for-byte what was played.
+let audioBuffersForDownload = [];
+
+function mergeAudioBuffers(buffers){
+  const numChannels = buffers[0].numberOfChannels;
+  const sampleRate = buffers[0].sampleRate;
+  const totalLength = buffers.reduce((sum, b) => sum + b.length, 0);
+  const channels = [];
+  for(let ch = 0; ch < numChannels; ch++){
+    const data = new Float32Array(totalLength);
+    let offset = 0;
+    for(const b of buffers){
+      const chData = ch < b.numberOfChannels ? b.getChannelData(ch) : b.getChannelData(0);
+      data.set(chData, offset);
+      offset += b.length;
+    }
+    channels.push(data);
+  }
+  return {channels, sampleRate, numChannels};
+}
+
+function encodeWavBlob({channels, sampleRate, numChannels}){
+  const length = channels[0].length;
+  const buffer = new ArrayBuffer(44 + length * numChannels * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, str) => { for(let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + length * numChannels * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true);
+  view.setUint16(32, numChannels * 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, length * numChannels * 2, true);
+
+  let offset = 44;
+  for(let i = 0; i < length; i++){
+    for(let ch = 0; ch < numChannels; ch++){
+      let sample = Math.max(-1, Math.min(1, channels[ch][i]));
+      sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+      view.setInt16(offset, sample, true);
+      offset += 2;
+    }
+  }
+  return new Blob([buffer], {type: 'audio/wav'});
+}
+
+downloadAudioBtn.addEventListener('click', () => {
+  if(audioBuffersForDownload.length === 0) return;
+  const merged = mergeAudioBuffers(audioBuffersForDownload);
+  const blob = encodeWavBlob(merged);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `voiceforge_output_${Date.now()}.wav`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+function renderChunkBars(chunkTimings, firstIndex){
+  const max = Math.max(...chunkTimings.map(c => c.gen_ms), 1);
+  chunkBars.innerHTML = chunkTimings.map((c, i) =>
+    `<div class="cbar${i === 0 ? ' first' : ''}" style="height:${Math.max(6, (c.gen_ms/max)*100)}%" title="chunk ${i+1}: ${c.gen_ms.toFixed(0)}ms, ${c.emotion}"></div>`
+  ).join('');
+}
+
+function renderLog(){
+  if(runs.length === 0){
+    logBody.innerHTML = '<tr class="empty-row"><td colspan="5">no runs yet</td></tr>';
+    return;
+  }
+  const bestFirst = Math.min(...runs.map(r => r.firstAudioMs));
+  logBody.innerHTML = runs.slice().reverse().map((r, i) => {
+    const n = runs.length - i;
+    const isBest = r.firstAudioMs === bestFirst;
+    return `<tr>
+      <td>${n}</td><td>${r.chars}</td><td>${r.chunks}</td>
+      <td class="${isBest ? 'best' : ''}">${r.firstAudioMs.toFixed(0)}${isBest ? ' ★' : ''}</td>
+      <td>${r.totalMs.toFixed(0)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function generateAndMeasure(){
+  const text = textInput.value.trim();
+  if(!text){ fetchRandomText(); return; }
+  const language = langSelect.value;
+
+  generateBtn.disabled = true;
+  downloadAudioBtn.disabled = true;
+  statusText.textContent = 'generating…';
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  let nextStartTime = 0;
+  let firstAudioMs = null;
+  const chunkTimings = [];
+  audioBuffersForDownload = [];
+  const t0 = performance.now();
+
+  try{
+    const res = await fetch('/api/synthesize-stream', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, language})
+    });
+    if(!res.ok){
+      const err = await res.json().catch(() => ({}));
+      statusText.textContent = 'error: ' + (err.error || res.status);
+      generateBtn.disabled = false;
+      return;
+    }
+
+    const reader = res.body.getReader();
+    let buf = new Uint8Array(0);
+
+    function appendBuf(chunk){
+      const merged = new Uint8Array(buf.length + chunk.length);
+      merged.set(buf, 0); merged.set(chunk, buf.length);
+      buf = merged;
+    }
+
+    async function drainFrames(){
+      while(true){
+        if(buf.length < 4) return;
+        const headerLen = new DataView(buf.buffer, buf.byteOffset, 4).getUint32(0);
+        if(buf.length < 4 + headerLen + 4) return;
+        const header = JSON.parse(new TextDecoder().decode(buf.slice(4, 4 + headerLen)));
+        const audioLenOffset = 4 + headerLen;
+        const audioLen = new DataView(buf.buffer, buf.byteOffset + audioLenOffset, 4).getUint32(0);
+        const audioStart = audioLenOffset + 4;
+        if(buf.length < audioStart + audioLen) return;
+
+        const audioBytes = buf.slice(audioStart, audioStart + audioLen);
+        buf = buf.slice(audioStart + audioLen);
+
+        const audioBuffer = await audioCtx.decodeAudioData(
+          audioBytes.buffer.slice(audioBytes.byteOffset, audioBytes.byteOffset + audioBytes.byteLength)
+        );
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuffer; src.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        const startAt = Math.max(now, nextStartTime);
+        src.start(startAt);
+        nextStartTime = startAt + audioBuffer.duration;
+
+        chunkTimings.push({gen_ms: header.gen_ms, emotion: header.emotion});
+        audioBuffersForDownload.push(audioBuffer);
+        renderChunkBars(chunkTimings);
+
+        if(firstAudioMs === null){
+          firstAudioMs = performance.now() - t0;
+          document.getElementById('firstAudioMs').textContent = firstAudioMs.toFixed(0);
+        }
+      }
+    }
+
+    while(true){
+      const {done, value} = await reader.read();
+      if(done) break;
+      appendBuf(value);
+      await drainFrames();
+    }
+
+    const totalMs = performance.now() - t0;
+    document.getElementById('totalMs').textContent = totalMs.toFixed(0);
+    document.getElementById('charsUsed').textContent = text.length;
+    document.getElementById('chunkCount').textContent = chunkTimings.length;
+
+    runs.push({chars: text.length, chunks: chunkTimings.length, firstAudioMs: firstAudioMs || totalMs, totalMs});
+    renderLog();
+    statusText.textContent = 'voice cloned · ready';
+    statusText.className = 'status mono ready';
+    downloadAudioBtn.disabled = audioBuffersForDownload.length === 0;
+  }catch(e){
+    statusText.textContent = 'request failed';
+    console.error(e);
+  }finally{
+    generateBtn.disabled = false;
+  }
+}
+generateBtn.addEventListener('click', generateAndMeasure);
+
+loadLanguages();
+pollStatus();
+fetchRandomText();
+</script>
+</body>
+</html>
